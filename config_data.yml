@@ -1,0 +1,65 @@
+# CBS microdata config file. See README.md for the full reference.
+#
+# Quick start:
+#   - Find a path with cbs.find_latest(folder, glob) and paste it under
+#     path_sav (and optionally paths) in a `datasets` entry.
+#   - Run `python cbs.py config_data.yml` to verify every path exists.
+#   - Read in your script:  cbs.read_from_config("NAME", config, year=...)
+
+paths:
+  cleaned_data: "H:/processed_data/sample_cleaned.parquet" # parquet is recommended
+  results: "H:/results"                     # plots produced by analysis scripts
+
+# Reproducibility-relevant scalar parameters. Add new scalars here so
+# they live in one transparent place. Keep transformation logic in the
+# script.
+parameters:
+  resident_value: "R"
+  birth_year_min: 2000
+  birth_year_max: 2004
+
+datasets:
+  # SAV-only, year-indexed. paths is omitted; the helper reads
+  # path_sav[year] directly. Call with year=2023.
+  GBAPERSOONTAB:
+    description: Person background table
+    path_sav:
+      2023: "G:/Bevolking/GBAPERSOONTAB/2023/GBAPERSOON2023TABV2.sav"
+    columns:
+      - RINPERSOONS
+      - RINPERSOON
+      - GBAGEBOORTEJAAR
+      - GBAGEBOORTEMAAND
+      - GBAGESLACHT
+
+  # CSV reads with a separate SAV per year for column types. path_sav
+  # mirrors paths year-by-year.
+  INPATAB:
+    description: Income panel table
+    path_sav:
+      2021: "G:/InkomenBestedingen/INPATAB/INPATAB2021V3.sav"
+      2022: "G:/InkomenBestedingen/INPATAB/INPATAB2022V3.sav"
+    paths:
+      2021: "G:/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv"
+      2022: "G:/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv"
+    columns: [RINPERSOONS, RINPERSOON, INPBELI]
+    missing_values: [9999999999.0]
+    missing_columns: [INPBELI]
+
+  # SAV-only, year-less. Read with cbs.read_from_config("VSLPOSTCODEBUS",
+  # config) -- no year argument. `columns` is omitted, so every column
+  # in the file is read.
+  VSLPOSTCODEBUS:
+    description: Current postcode-address BUS table
+    path_sav: "G:/BouwenWonen/VSLPOSTCODEBUS/VSLPOSTCODEBUSV5.sav"
+
+# One-off reference files that aren't part of the versioned per-year
+# microdata. The K: drive holds CBS lookup tables (country codes,
+# education codes, geography); relative paths point to local helper
+# files. The example does not load these -- listing them here documents
+# which references your project depends on. Load them in your script
+# as needed: pandas.read_excel for xlsx, pyreadstat.read_sav for sav.
+resources:
+  migration_data: "K:/Utilities/Code_Listings/SSBreferentiebestanden/LANDAKTUEELREFV11.SAV"
+  corop_data: "K:/Utilities/HULPbestanden/GebiedeninNederland/Gemeenten en COROP vanaf 1981.xlsx"
+  opleiding_data: "K:/Utilities/Code_Listings/SSBreferentiebestanden/OPLEIDINGSNRREFV33.SAV"
