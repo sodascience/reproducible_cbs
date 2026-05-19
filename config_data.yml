@@ -1,12 +1,13 @@
 # CBS microdata config file. See README.md for the full reference.
 #
 # Quick start:
-#   - Find a path with cbs.find_latest(folder, glob) and paste it under
-#     path_sav (and optionally paths) in a `datasets` entry.
-#   - Run `python cbs.py config_data.yml` to verify every path exists.
-#   - Read in your script:  cbs.read_from_config("NAME", config, year=...)
+#   - Put every CBS table used by the project under `datasets`.
+#   - Use path_sav for the SAV file. Add path only when the file you read
+#     is different from the SAV file used for metadata.
+#   - Keep cleaning decisions, such as missing-value sentinels, in scripts
+#     or optional helper arguments rather than in this config.
 
-paths:
+output_paths:
   cleaned_data: "H:/processed_data/sample_cleaned.parquet" # parquet is recommended
   results: "H:/results"                     # plots produced by analysis scripts
 
@@ -17,10 +18,11 @@ parameters:
   resident_value: "R"
   birth_year_min: 2000
   birth_year_max: 2004
+  female_value: 2 # GBAGESLACHT: 1 = man, 2 = female
 
 datasets:
-  # SAV-only, year-indexed. paths is omitted; the helper reads
-  # path_sav[year] directly. Call with year=2023.
+  # SAV-only, year-indexed. path is omitted; scripts read
+  # path_sav[year] directly.
   GBAPERSOONTAB:
     description: Person background table
     path_sav:
@@ -33,22 +35,19 @@ datasets:
       - GBAGESLACHT
 
   # CSV reads with a separate SAV per year for column types. path_sav
-  # mirrors paths year-by-year.
+  # mirrors path year-by-year.
   INPATAB:
     description: Income panel table
     path_sav:
       2021: "G:/InkomenBestedingen/INPATAB/INPATAB2021V3.sav"
       2022: "G:/InkomenBestedingen/INPATAB/INPATAB2022V3.sav"
-    paths:
+    path:
       2021: "G:/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv"
       2022: "G:/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv"
     columns: [RINPERSOONS, RINPERSOON, INPBELI]
-    missing_values: [9999999999.0]
-    missing_columns: [INPBELI]
 
-  # SAV-only, year-less. Read with cbs.read_from_config("VSLPOSTCODEBUS",
-  # config) -- no year argument. `columns` is omitted, so every column
-  # in the file is read.
+  # SAV-only, year-less. No year argument is needed. `columns` is
+  # omitted, so every column in the file is read.
   VSLPOSTCODEBUS:
     description: Current postcode-address BUS table
     path_sav: "G:/BouwenWonen/VSLPOSTCODEBUS/VSLPOSTCODEBUSV5.sav"

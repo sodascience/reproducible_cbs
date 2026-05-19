@@ -11,6 +11,7 @@ venv/
 
 # Tool caches
 .ruff_cache/
+.mypy_cache/
 
 # Local editor/agent settings
 .claude/
@@ -21,3 +22,9 @@ Thumbs.db
 
 # Generated test pipeline outputs
 test_pipeline/
+tutorial/cbs_synthetic/
+tutorial/processed_data/
+
+# For the soda website only
+reproducible-cbs-config.md
+video_tutorial_script.md

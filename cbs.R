@@ -1,16 +1,61 @@
 # Tiny helper for CBS microdata.
 #
 # Public API:
+#   cbs_read_config(config_path = "config_data.yml")
+#   cbs_dataset_names(config)
+#   cbs_dataset_path(name, config, year = NULL)
+#   cbs_dataset_sav_path(name, config, year = NULL)
+#   cbs_read_spss_metadata(path)
 #   cbs_find_latest(folder, pattern)
 #   cbs_verify_paths(config_path)
-#   cbs_read_from_config(name, config, year)
+#   cbs_read_from_config(name, config, year = NULL, ...)
 #   cbs_read_dataset(path, ...)
 #
-# Sourced by process_example.R. Loads dplyr (so callers can use tidyverse
-# verbs); other packages (yaml, haven, readr, tidyselect) are called via
-# `pkg::fn`.
+# Optional helper file. Loads dplyr for the small data transformations
+# inside the reader; other packages (yaml, haven, readr, tidyselect) are
+# called via `pkg::fn`.
 
 library(dplyr)
+
+#' Read a YAML config file without writing it back.
+#'
+#' This helper is intentionally tiny and read-only: comments, ordering,
+#' and indentation in `config_data.yml` stay exactly as they are because
+#' the helper never serializes the YAML again.
+cbs_read_config <- function(config_path = "config_data.yml") {
+  yaml::read_yaml(config_path, fileEncoding = "UTF-8")
+}
+
+#' Names of the datasets declared under `datasets:`.
+cbs_dataset_names <- function(config) {
+  names(config[["datasets"]])
+}
+
+#' Return the path used to read a dataset, without opening the file.
+cbs_dataset_path <- function(name, config, year = NULL) {
+  dataset <- config[["datasets"]][[name]]
+  .cbs_resolve(.cbs_path_for_year(name, dataset, year))
+}
+
+#' Return the SAV path used as data source or metadata source.
+cbs_dataset_sav_path <- function(name, config, year = NULL) {
+  dataset <- config[["datasets"]][[name]]
+  .cbs_resolve(.cbs_sav_for_year(name, dataset, year))
+}
+
+#' Read schema and variable-specific missing-value rules from a SAV file.
+#'
+#' Returns a list with `schema` and `missing_values`. Pass these to
+#' `cbs_read_from_config(..., schema = ..., missing_values = ...)` when
+#' reading a converted CSV that needs SPSS column types and user-defined
+#' missing values.
+cbs_read_spss_metadata <- function(path) {
+  schema <- haven::read_sav(path, n_max = 0, user_na = TRUE)
+  list(
+    schema = schema,
+    missing_values = .cbs_spss_missing_values(schema)
+  )
+}
 
 #' Highest-versioned file in `folder` matching glob `pattern`. Use this
 #' to discover paths to paste into the config.
@@ -68,27 +113,32 @@ cbs_verify_paths <- function(config_path) {
 #' Read a dataset declared in `config` by name.
 #'
 #' The dataset entry must include `path_sav:` -- the SAV file used to
-#' look up column types. The actual file read is determined by `path:`
-#' (year-less) or `paths:` (year-indexed). Year-indexed datasets
-#' require `year = ...`.
+#' look up column types. The actual file read is determined by `path:`,
+#' which can be a single string or a list keyed by year. If `path` is
+#' omitted, the SAV path is used as the read path.
 #'
 #' `config` is the loaded YAML list -- load it with `yaml::read_yaml`
-#' in your script and pass it in.
-cbs_read_from_config <- function(name, config, year = NULL) {
+#' in your script and pass it in. Missing-value sentinel handling is an
+#' optional helper argument, not part of the config file.
+cbs_read_from_config <- function(name, config, year = NULL, schema = NULL,
+                                 missing_values = NULL,
+                                 missing_columns = NULL) {
   dataset <- config[["datasets"]][[name]]
   if (is.null(dataset[["path_sav"]])) {
     stop("Dataset '", name, "' is missing required `path_sav:`", call. = FALSE)
   }
-  sav_full <- .cbs_resolve(.cbs_sav_for_year(name, dataset, year))
-  schema <- .cbs_sav_schema(sav_full)
+  if (is.null(schema)) {
+    sav_full <- .cbs_resolve(.cbs_sav_for_year(name, dataset, year))
+    schema <- .cbs_sav_schema(sav_full)
+  }
 
   rel <- .cbs_path_for_year(name, dataset, year)
   cbs_read_dataset(
     .cbs_resolve(rel),
     columns = unlist(dataset[["columns"]]),
     schema = schema,
-    missing_values = unlist(dataset[["missing_values"]]),
-    missing_columns = unlist(dataset[["missing_columns"]])
+    missing_values = missing_values,
+    missing_columns = missing_columns
   )
 }
 
@@ -102,9 +152,12 @@ cbs_read_from_config <- function(name, config, year = NULL) {
 #'   income columns. Ignored for SAV (the file has its own metadata).
 #'   Use `cbs_read_from_config` to derive this automatically from the
 #'   dataset's `path_sav` SAV file.
-#' missing_values: numeric vector of sentinel codes to replace with NA.
-#' missing_columns: optional vector of columns to limit the replacement
-#'   to. Omit to apply across every numeric column.
+#' missing_values: vector of sentinel values, or a named list keyed by
+#'   column name for variable-specific missing-value rules. Rules can
+#'   contain exact values and ranges returned by `cbs_read_spss_metadata`.
+#' missing_columns: optional vector of columns to limit vector
+#'   replacement to. Omit to apply vector replacement across every
+#'   numeric column.
 cbs_read_dataset <- function(path, columns = NULL, schema = NULL,
                              missing_values = NULL, missing_columns = NULL) {
   ext <- tolower(tools::file_ext(path))
@@ -142,6 +195,21 @@ cbs_read_dataset <- function(path, columns = NULL, schema = NULL,
   haven::read_sav(sav_path, n_max = 0)
 }
 
+.cbs_spss_missing_values <- function(schema) {
+  rules <- list()
+  for (col in names(schema)) {
+    values <- attr(schema[[col]], "na_values", exact = TRUE)
+    range <- attr(schema[[col]], "na_range", exact = TRUE)
+    if (!is.null(values) || !is.null(range)) {
+      rules[[col]] <- list(
+        values = if (is.null(values)) NULL else unclass(values),
+        ranges = if (is.null(range)) list() else list(list(lo = range[[1]], hi = range[[2]]))
+      )
+    }
+  }
+  rules
+}
+
 # Map an R class to a readr column type.
 .cbs_class_to_col <- function(x) {
   if (is.character(x))     readr::col_character()
@@ -156,23 +224,88 @@ cbs_read_dataset <- function(path, columns = NULL, schema = NULL,
 .cbs_sav_for_year <- function(name, dataset, year) {
   sav <- dataset[["path_sav"]]
   if (is.list(sav)) {
-    return(.cbs_pick_year(name, sav, year, "path_sav"))
+    return(.cbs_year_value(name, sav, year, "path_sav"))
   }
   sav
 }
 
-# Replace sentinel missing values with NA across either a user-supplied
-# subset of columns or every numeric column.
+# Replace sentinel missing values with NA. `missing_values` can be a
+# vector, or a named list of variable-specific values/ranges.
 .cbs_apply_missing <- function(data, missing_values, missing_columns) {
   if (is.null(missing_values) || length(missing_values) == 0) return(data)
-  mv <- unlist(missing_values)
-  if (!is.null(missing_columns)) {
-    data |> mutate(across(any_of(unlist(missing_columns)),
-                          \(x) if_else(x %in% mv, NA_real_, x)))
-  } else {
-    data |> mutate(across(where(is.numeric),
-                          \(x) if_else(x %in% mv, NA_real_, x)))
+  rules <- .cbs_missing_rules(missing_values, missing_columns)
+  wildcard <- rules[["*"]]
+  if (!is.null(wildcard)) {
+    data <- data |> mutate(across(where(is.numeric),
+                                  \(x) .cbs_replace_missing(x, wildcard)))
   }
+  for (col in setdiff(names(rules), "*")) {
+    if (col %in% names(data)) {
+      data[[col]] <- .cbs_replace_missing(data[[col]], rules[[col]])
+    }
+  }
+  data
+}
+
+.cbs_missing_rules <- function(missing_values, missing_columns = NULL) {
+  if (!is.null(names(missing_values)) && any(nzchar(names(missing_values)))) {
+    rules <- list()
+    for (col in names(missing_values)) {
+      rule <- .cbs_split_missing_rule(missing_values[[col]])
+      if (length(rule$values) > 0 || length(rule$ranges) > 0) {
+        rules[[col]] <- rule
+      }
+    }
+    return(rules)
+  }
+  rule <- .cbs_split_missing_rule(missing_values)
+  if (!is.null(missing_columns)) {
+    rules <- list()
+    for (col in unlist(missing_columns, use.names = FALSE)) {
+      rules[[col]] <- rule
+    }
+    return(rules)
+  }
+  list("*" = rule)
+}
+
+.cbs_split_missing_rule <- function(rule) {
+  if (is.list(rule) && (!is.null(rule$values) || !is.null(rule$ranges))) {
+    ranges <- lapply(rule$ranges, .cbs_range_rule)
+    return(list(
+      values = unlist(rule$values, use.names = FALSE),
+      ranges = Filter(Negate(is.null), ranges)
+    ))
+  }
+  list(values = unlist(rule, use.names = FALSE), ranges = list())
+}
+
+.cbs_range_rule <- function(item) {
+  if (is.null(item)) return(NULL)
+  if (is.list(item) && (!is.null(item$lo) || !is.null(item$hi))) {
+    return(list(lo = item$lo, hi = item$hi))
+  }
+  if (length(item) == 2) {
+    return(list(lo = item[[1]], hi = item[[2]]))
+  }
+  NULL
+}
+
+.cbs_replace_missing <- function(x, rule) {
+  mask <- rep(FALSE, length(x))
+  if (length(rule$values) > 0) {
+    mask <- mask | x %in% rule$values
+  }
+  for (range in rule$ranges) {
+    if (!is.null(range$lo) && !is.null(range$hi)) {
+      mask <- mask | (x >= range$lo & x <= range$hi)
+    } else if (!is.null(range$lo)) {
+      mask <- mask | x >= range$lo
+    } else if (!is.null(range$hi)) {
+      mask <- mask | x <= range$hi
+    }
+  }
+  replace(x, !is.na(mask) & mask, NA)
 }
 
 # Return the config path exactly as declared.
@@ -180,22 +313,20 @@ cbs_read_dataset <- function(path, columns = NULL, schema = NULL,
   path
 }
 
-# Pick the read path. Falls back to `path_sav` if neither `path` nor
-# `paths` is set (typical for SAV-only datasets).
+# Pick the read path. Falls back to `path_sav` if `path` is omitted
+# (typical for SAV-only datasets).
 .cbs_path_for_year <- function(name, dataset, year) {
-  if (!is.null(dataset[["paths"]])) {
-    return(.cbs_pick_year(name, dataset[["paths"]], year, "paths"))
-  }
   if (!is.null(dataset[["path"]])) {
-    if (!is.null(year)) stop("Dataset '", name, "' has a single `path:` ",
-                             "(no year); drop year= or convert to a `paths:` dict",
+    path <- dataset[["path"]]
+    if (is.list(path)) return(.cbs_year_value(name, path, year, "path"))
+    if (!is.null(year)) stop("Dataset '", name, "' has a single `path:`; drop year=...",
                              call. = FALSE)
-    return(dataset[["path"]])
+    return(path)
   }
   .cbs_sav_for_year(name, dataset, year)
 }
 
-.cbs_pick_year <- function(name, mapping, year, field) {
+.cbs_year_value <- function(name, mapping, year, field) {
   years <- names(mapping)
   if (is.null(year)) stop("Dataset '", name, "'.", field,
                           " is year-indexed (", paste(years, collapse = ", "),
@@ -211,24 +342,25 @@ cbs_read_dataset <- function(path, columns = NULL, schema = NULL,
 # check. The "(sav)" suffix only appears when path_sav is a separate
 # file from the read path.
 .cbs_dataset_paths <- function(name, dataset) {
-  paths_dict <- dataset[["paths"]]
   path_one <- dataset[["path"]]
   sav <- dataset[["path_sav"]]
   paths <- list()
   seen <- character(0)
-  has_read_paths <- !is.null(paths_dict) || !is.null(path_one)
-  if (!is.null(paths_dict)) {
-    for (y in names(paths_dict)) {
-      full <- .cbs_resolve(paths_dict[[y]])
-      paths[[length(paths) + 1]] <- list(label = paste0(name, "[", y, "]"), path = full)
+  has_read_path <- !is.null(path_one)
+  if (!is.null(path_one)) {
+    if (is.list(path_one)) {
+      for (y in names(path_one)) {
+        full <- .cbs_resolve(path_one[[y]])
+        paths[[length(paths) + 1]] <- list(label = paste0(name, "[", y, "]"), path = full)
+        seen <- c(seen, full)
+      }
+    } else {
+      full <- .cbs_resolve(path_one)
+      paths[[length(paths) + 1]] <- list(label = name, path = full)
       seen <- c(seen, full)
     }
-  } else if (!is.null(path_one)) {
-    full <- .cbs_resolve(path_one)
-    paths[[length(paths) + 1]] <- list(label = name, path = full)
-    seen <- c(seen, full)
   }
-  suffix <- if (has_read_paths) " (sav)" else ""
+  suffix <- if (has_read_path) " (sav)" else ""
   if (is.list(sav)) {
     for (y in names(sav)) {
       full <- .cbs_resolve(sav[[y]])

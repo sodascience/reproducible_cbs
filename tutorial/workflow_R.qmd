@@ -1,0 +1,402 @@
+---
+title: "CBS Config Workflow"
+subtitle: "An R problem-solving tutorial"
+date: today
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    toc-title: "Workflow"
+    number-sections: true
+    number-depth: 2
+    code-tools: false
+    code-copy: true
+    code-overflow: wrap
+    highlight-style: kate
+    embed-resources: true
+    smooth-scroll: true
+    link-external-newwindow: true
+    callout-appearance: simple
+mainfont: "Source Sans Pro"
+monofont: "Menlo"
+fontsize: 11pt
+linkcolor: "#1f6feb"
+execute:
+  echo: true
+  warning: false
+  message: false
+editor:
+  markdown:
+    wrap: 72
+---
+
+```{r setup}
+#| include: false
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  error = FALSE,
+  comment = "#>",
+  out.width = "85%"
+)
+```
+
+```{=html}
+<style>
+  :root {
+    --cbs-blue: #1f6feb;
+    --cbs-green: #2da44e;
+    --cbs-red: #cf222e;
+    --cbs-ink: #24292f;
+    --cbs-muted: #57606a;
+    --cbs-border: #d0d7de;
+    --cbs-soft: #f6f8fa;
+    --cbs-code-bg: #ffffff;
+    --cbs-output-bg: #f8fafc;
+    --bs-font-monospace: ui-monospace, SFMono-Regular, Menlo, Monaco,
+      Consolas, "Liberation Mono", monospace;
+  }
+  body { line-height: 1.58; }
+  h1, h2, h3 { letter-spacing: 0; }
+  h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 0.25rem; }
+  code, pre code, pre.sourceCode code {
+    font-family: var(--bs-font-monospace) !important;
+    font-size: 0.92rem;
+  }
+  div.sourceCode {
+    border: 1px solid var(--cbs-border);
+    border-radius: 6px;
+    background: var(--cbs-code-bg);
+  }
+  pre.sourceCode {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    background: transparent !important;
+  }
+  .cell-output pre {
+    border-radius: 6px;
+    border: 1px solid #d8dee4;
+    background: var(--cbs-output-bg);
+    padding: 0.75rem;
+  }
+  .cell-output-display table {
+    font-size: 0.9rem;
+  }
+  .callout { border-radius: 6px; }
+  .callout-note { border-left-color: var(--cbs-blue) !important; }
+  .callout-tip { border-left-color: var(--cbs-green) !important; }
+  .callout-important { border-left-color: var(--cbs-red) !important; }
+  .workflow-card {
+    border: 1px solid #d8dee4;
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+    background: var(--cbs-soft);
+    margin: 1rem 0;
+  }
+  .workflow-card strong { color: var(--cbs-ink); }
+  .workflow-card span {
+    color: var(--cbs-muted);
+    display: block;
+    margin-top: 0.2rem;
+  }
+</style>
+```
+
+```{r synthetic-data}
+#| include: false
+source("setup_data.R")
+```
+
+::: {.callout-important icon="false"}
+## Synthetic tutorial data
+
+This tutorial is not using real CBS data. It generates a small synthetic
+CBS-like dataset under `tutorial/cbs_synthetic/` so the workflow can be
+rendered outside the CBS Remote Access environment.
+:::
+
+# Workflow Overview
+
+CBS projects often become hard to rerun because file paths, versions,
+columns, and output locations are scattered across scripts. The fix is
+small: put data choices in one YAML file, then keep analysis logic in
+ordinary R.
+
+<div class="workflow-card">
+<strong>Problem</strong>
+<span>Hard-coded CBS paths make it difficult to see which data version a
+script used.</span>
+</div>
+
+<div class="workflow-card">
+<strong>Config-only workflow</strong>
+<span>Read `config_data.yml` directly, select a dataset entry, and use
+ordinary R to read and filter the data.</span>
+</div>
+
+<div class="workflow-card">
+<strong>Optional helpers</strong>
+<span>Use `cbs.R` only when it saves repetition: checking paths,
+reading SPSS metadata, or reading a declared dataset.</span>
+</div>
+
+A minimal config looks like this:
+
+```yaml
+output_paths:
+  cleaned_data: "processed_data/gba_income.csv"
+
+parameters:
+  resident_value: "R"
+  birth_year_min: 2000
+  birth_year_max: 2003
+  female_value: 2 # GBAGESLACHT: 1 = man, 2 = female
+
+datasets:
+  GBAPERSOONTAB:
+    path_sav:
+      2023: "G:/Bevolking/GBAPERSOONTAB/2023/GBAPERSOON2023TABV2.sav"
+    columns: [RINPERSOONS, RINPERSOON, GBAGEBOORTEJAAR, GBAGESLACHT]
+
+  INPATAB:
+    path_sav:
+      2021: "G:/InkomenBestedingen/INPATAB/INPATAB2021V3.sav"
+      2022: "G:/InkomenBestedingen/INPATAB/INPATAB2022V3.sav"
+    path:
+      2021: "G:/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv"
+      2022: "G:/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv"
+    columns: [RINPERSOONS, RINPERSOON, INPBELI]
+```
+
+# Part 1: Use The Config File
+
+This first part does not use `cbs.R`. It shows that the core workflow is
+just YAML plus normal R.
+
+## Read The Config
+
+```{r read-config}
+library(dplyr)
+
+CONFIG <- "config_data.yml"
+config <- yaml::read_yaml(CONFIG, fileEncoding = "UTF-8")
+
+datasets <- config$datasets
+names(datasets)
+```
+
+## Select One Dataset
+
+Direct indexing keeps the example explicit. The researcher chooses the
+dataset and year.
+
+```{r direct-indexing}
+year <- 2023
+dataset <- datasets$GBAPERSOONTAB
+read_path <- dataset$path_sav[[as.character(year)]]
+columns <- unlist(dataset$columns, use.names = FALSE)
+
+read_path
+columns
+```
+
+## Read And Filter
+
+The config supplies paths, columns, and reusable values. The filtering
+logic stays in R.
+
+```{r read-filter}
+gba <- haven::read_sav(
+  read_path,
+  col_select = tidyselect::all_of(columns)
+)
+
+params <- config$parameters
+filtered <- gba |>
+  filter(RINPERSOONS == params$resident_value) |>
+  filter(between(GBAGEBOORTEJAAR, params$birth_year_min, params$birth_year_max)) |>
+  filter(GBAGESLACHT == params$female_value)
+
+filtered
+```
+
+`GBAGESLACHT` uses CBS coding: `1 = man`, `2 = female`.
+
+## Combine With A Different Dataset
+
+Most processing scripts do more than filter one table. Here we read two
+years of `INPATAB`, calculate the average income, and merge that back
+onto the filtered person table.
+
+The income files are declared in the same config under `datasets`. This
+keeps the join transparent: the script contains the merge logic, while
+the config shows which data files were used.
+
+```{r combine-income}
+income_dataset <- datasets$INPATAB
+income_columns <- unlist(income_dataset$columns, use.names = FALSE)
+income_years <- c(2021, 2022)
+
+income <- lapply(income_years, function(income_year) {
+  income_path <- income_dataset$path_sav[[as.character(income_year)]]
+  haven::read_sav(
+    income_path,
+    col_select = tidyselect::all_of(income_columns)
+  ) |>
+    mutate(income_year = income_year)
+}) |>
+  bind_rows()
+
+missing_income <- 9999999999
+income_average <- income |>
+  mutate(INPBELI = if_else(INPBELI == missing_income, NA_real_, as.numeric(INPBELI))) |>
+  group_by(RINPERSOONS, RINPERSOON) |>
+  summarise(avg_income_2021_2022 = mean(INPBELI, na.rm = TRUE), .groups = "drop")
+
+analysis_data <- filtered |>
+  left_join(income_average, by = c("RINPERSOONS", "RINPERSOON"))
+
+analysis_data
+```
+
+## Write The Output
+
+Data processing is often one script in a longer workflow. A later
+analysis or plotting script will read the cleaned data produced here.
+Putting the output path in `config_data.yml` means every script reads and
+writes the same file path. If the location changes, you update it once
+instead of remembering to edit several scripts.
+
+```{r write-output}
+path_clean <- config$output_paths$cleaned_data
+dir.create(dirname(path_clean), recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(analysis_data, path_clean)
+
+cat("Wrote", nrow(analysis_data), "rows to", path_clean, "\n")
+```
+
+# Part 2: Optional Helpers
+
+The helper file is a small R script called `cbs.R`. It is not a pipeline
+framework and it does not replace the config file. It only collects
+repetitive tasks that many CBS projects need: checking paths, finding the
+latest version of a file, reading a declared dataset, and reading SPSS
+metadata.
+
+Because this notebook lives in `tutorial/`, the helper file is one
+folder up. We load it with `source("../cbs.R")`.
+
+## Import The Helper File
+
+```{r import-helper}
+source("../cbs.R")
+```
+
+## Verify Paths
+
+The tutorial config intentionally points one dataset at missing `V2` CSV
+files. This mimics a common CBS situation: a newer `V3` file exists.
+
+```{r verify-paths}
+verify_report <- capture.output(cbs_verify_paths(CONFIG), type = "message")
+cat(paste(verify_report, collapse = "\n"))
+```
+
+::: {.callout-tip icon="false"}
+## Why the helper does not edit YAML
+
+Changing a data version should be visible. The helper suggests a
+replacement path, but the researcher updates `config_data.yml`
+deliberately.
+:::
+
+## Read A Declared Dataset
+
+The helper can read the same `GBAPERSOONTAB` dataset using the config
+entry.
+
+```{r read-gba-helper}
+gba_helper <- cbs_read_from_config("GBAPERSOONTAB", config, year = 2023)
+gba_helper
+```
+
+## Use SPSS Metadata For CSV Files
+
+For CSV-backed datasets, the SAV file is still useful. It can supply
+column types and variable-specific missing-value rules.
+
+```{r spss-metadata}
+metadata <- cbs_read_spss_metadata(datasets$INPATAB$path_sav[["2022"]])
+
+metadata$schema
+metadata$missing_values
+```
+
+## Update The Config Deliberately
+
+After checking the suggested path, update `config_data.yml` itself. In
+this tutorial that means replacing the `V2` CSV paths with the suggested
+`V3` paths:
+
+```yaml
+INPATAB:
+  path:
+    2021: "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv"
+    2022: "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv"
+```
+
+You can also use `cbs_find_latest()` to print a replacement path and
+copy it into the YAML.
+
+```{r read-income}
+#| eval: false
+latest <- cbs_find_latest(
+  "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data",
+  "INPATAB2022V*.csv"
+)
+latest
+```
+
+Avoid silent automatic rewrites unless you inspect the config diff. A
+newer CBS file can change rows, variables, labels, or missing-value
+metadata; if that happens, downstream scripts may break or quietly
+answer a slightly different question.
+
+Once the YAML is updated, reload it and pass the SPSS-derived schema and
+missing-value rules explicitly.
+
+```{r read-income-updated}
+#| eval: false
+config <- yaml::read_yaml(CONFIG, fileEncoding = "UTF-8")
+income <- cbs_read_from_config(
+  "INPATAB",
+  config,
+  year = 2022,
+  schema = metadata$schema,
+  missing_values = metadata$missing_values
+)
+
+income
+```
+
+# Summary
+
+The config file solves the visibility problem. It gives the project one
+place where readers can see which CBS files, years, columns, parameters,
+and output paths were used.
+
+The processing script solves the analysis problem. It reads the config,
+filters the person table, combines it with income, and writes one
+cleaned output for later scripts to reuse.
+
+The helper file solves small repetition problems. It is useful for path
+checks, latest-version lookup, declared-dataset reading, and SPSS
+metadata. It should remain optional: a researcher can always read the
+YAML directly and use ordinary R.
+
+The safest workflow is deliberate. Let the helper report changed paths,
+then update `config_data.yml` in a visible edit. That makes version
+changes reviewable and keeps the config file as the source of truth.
