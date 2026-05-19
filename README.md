@@ -1,14 +1,6 @@
 # Reproducible science using CBS
 
-The materials on this page are [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) licensed.
-
-![cc](https://mirrors.creativecommons.org/presskit/icons/cc.svg) ![by](https://mirrors.creativecommons.org/presskit/icons/by.svg)
-
-CBS microdata projects are difficult to share and rerun because the raw
-data stay inside the CBS Remote Access environment. The hard part is not
-usually the model or the plot. It is remembering which table version,
-which columns, which filters, and which generated data file each script
-used.
+CBS microdata projects are difficult to share and rerun because the raw data stay inside the CBS Remote Access environment. That makes small project choices especially important: which files were used, which versions, which columns, which filter values, and where cleaned outputs were saved.
 
 A small `config_data.yml` file helps by making those choices visible:
 which CBS tables were used, which versions, which columns, which
