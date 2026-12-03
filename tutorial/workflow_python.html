@@ -3138,31 +3138,42 @@ display: block;
 margin-top: 0.2rem;
 }
 </style>
-<div class="callout callout-style-simple callout-important no-icon callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-Synthetic tutorial data
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This tutorial is not using real CBS data. It generates a small synthetic CBS-like dataset under <code>tutorial/cbs_synthetic/</code> so the workflow can be rendered outside the CBS Remote Access environment.</p>
-</div>
-</div>
+
+<section class="level1">
+          <h1 data-number="1">Why is this useful</h1>
+          <p>CBS projects can become very difficult to rerun or manage because they involve many different file paths, versions, columns
+            and output locations. When these are then also scattered between various scripts it is very hard to keep track or change anything.
+            This becomes a problem when there is a new version of the data, you want to run the same analysis on different years, or a colleague
+            wants to make use of your analysis but wants to change some files. Luckily there is an easy solution. Centralize all your data choices
+            in a single YAML file separate from your analysis. 
+          </p>
+      </section>
 <section id="workflow-overview" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Workflow Overview</h1>
-<p>CBS projects often become hard to rerun because file paths, versions, columns, and output locations are scattered across scripts. The fix is small: put data choices in one YAML file, then keep analysis logic in ordinary Python.</p>
-<div class="workflow-card">
-<p><strong>Problem</strong> <span>Hard-coded CBS paths make it difficult to see which data version a script used.</span></p>
-</div>
-<div class="workflow-card">
-<p><strong>Config-only workflow</strong> <span>Read <code>config_data.yml</code> directly, select a dataset entry, and use ordinary Python to read and filter the data.</span></p>
-</div>
-<div class="workflow-card">
-<p><strong>Optional helpers</strong> <span>Use <code>cbs.py</code> only when it saves repetition: checking paths, reading SPSS metadata, or reading a declared dataset.</span></p>
-</div>
+<p>Data analysis projects invariably consist of three main stages</p>
+        <div class="workflow-card">
+          <p><strong>Data retrieval</strong> <span>
+            This is the stage where you gather data from various datasets and join them together. The setup for the analysis stage.
+          </span></p>
+        </div>
+        <div class="workflow-card">
+          <p><strong>Data analysis</strong> <span>
+            This is where you try to draw conclusions from data, usually involves some type of regression or other statistical test.
+          </span></p>
+        </div>
+        <div class="workflow-card">
+          <p><strong>Output of results</strong> <span>
+            This is where you decide how to store your findings, such as graphs, figures, or coefficients.
+          </span></p>
+        </div>
+        <p>
+          This workflow will be very useful in the first and last stage. Just to give you an intuition, let's say you're trying to 
+          analyze personal data of men born between 1983 and 1998. Ordinarily you would do a function call for R to read the table
+          based on the path which you have to copy paste. Only then to do filtering and manually having to enter the years. Now instead
+          of copy pasting directly in the code you can read the YAML and use defined variables such as men_data_path, birth_year_min.
+          Similarly for the output you can define where it should go, such that all graphs for example now end up in the same folder instead of 
+          having to do that for each graph separately.
+        </p>
 <p>A minimal config looks like this:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">output_paths</span><span class="kw">:</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cleaned_data</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;processed_data/gba_income.csv&quot;</span></span>
@@ -3190,8 +3201,9 @@ Synthetic tutorial data
 </section>
 <section id="part-1-use-the-config-file" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Part 1: Use The Config File</h1>
-<p>This first part does not use <code>cbs.py</code>. It shows that the core workflow is just YAML plus normal Python.</p>
-<section id="read-the-config" class="level2" data-number="2.1">
+<p>Now that you have an idea of what type of information should go in the YAML config we're going to show you how to use it.
+        </p>
+        <section id="read-the-config" class="level2" data-number="2.1">
 <h2 data-number="2.1" class="anchored" data-anchor-id="read-the-config"><span class="header-section-number">2.1</span> Read The Config</h2>
 <div class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -3400,9 +3412,12 @@ white-space: pre-wrap;
 </div>
 </div>
 </section>
+ <p>
+          Congrats! You now know how to work with YAML to create a more manageable CBS project.
+        </p>
 </section>
 <section id="part-2-optional-helpers" class="level1" data-number="3">
-<h1 data-number="3"><span class="header-section-number">3</span> Part 2: Optional Helpers</h1>
+<h1 data-number="3"><span class="header-section-number">3</span> Optional Helpers</h1>
 <p>The helper file is a small Python module called <code>cbs.py</code>. It is not a pipeline framework and it does not replace the config file. It only collects repetitive tasks that many CBS projects need: checking paths, finding the latest version of a file, reading a declared dataset, and reading SPSS metadata.</p>
 <p>Because this notebook lives in <code>tutorial/</code>, the helper file is one folder up. We add that folder to Python’s import path and then import the module as <code>cbs</code>.</p>
 <section id="import-the-helper-file" class="level2" data-number="3.1">
@@ -3574,8 +3589,11 @@ dtype: object</code></pre>
 <span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(latest)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>Avoid silent automatic rewrites unless you inspect the config diff. A newer CBS file can change rows, variables, labels, or missing-value metadata; if that happens, downstream scripts may break or quietly answer a slightly different question.</p>
-<p>Once the YAML is updated, reload it and pass the SPSS-derived schema and missing-value rules explicitly.</p>
+<p>Avoid silent automatic rewrites unless you inspect the config diff. A newer CBS file can change rows,
+            variables, labels, or missing-value metadata; if that happens, your scripts may suddenly break or your results will
+            suddenly change since the analysis is run on different data. Both of these are (usually) undesirable so be sure
+          to make conscious choices regarding this.</p>
+          <p>Once the YAML is updated, reload it and pass the SPSS-derived schema and missing-value rules explicitly.</p>
 <div id="read-income" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>config <span class="op">=</span> yaml.safe_load(CONFIG.read_text(encoding<span class="op">=</span><span class="st">&quot;utf-8&quot;</span>))</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>income <span class="op">=</span> cbs.read_from_config(</span>
@@ -3592,11 +3610,17 @@ dtype: object</code></pre>
 </section>
 <section id="summary" class="level1" data-number="4">
 <h1 data-number="4"><span class="header-section-number">4</span> Summary</h1>
-<p>The config file solves the visibility problem. It gives the project one place where readers can see which CBS files, years, columns, parameters, and output paths were used.</p>
-<p>The processing script solves the analysis problem. It reads the config, filters the person table, combines it with income, and writes one cleaned output for later scripts to reuse.</p>
-<p>The helper file solves small repetition problems. It is useful for path checks, latest-version lookup, declared-dataset reading, and SPSS metadata. It should remain optional: a researcher can always read the YAML directly and use ordinary Python.</p>
-<p>The safest workflow is deliberate. Let the helper report changed paths, then update <code>config_data.yml</code> in a visible edit. That makes version changes reviewable and keeps the config file as the source of truth.</p>
-</section>
+ <p>The config file solves the visibility problem. It gives the project one place where readers can see which CBS
+          files, years, columns, parameters, and output paths were used.</p>
+        <p>The processing script solves the analysis problem. It reads the config, filters the person table, combines it
+          with income, and writes one cleaned output on which the actual analysis can be run later.</p>
+        <p>The helper file solves small repetitive problems. It is useful for path checks, latest-version lookup,
+          declared-dataset reading, and SPSS metadata. It should remain optional: a researcher can always read the YAML
+          directly and use ordinary R.</p>
+        <p>The safest workflow is deliberate. Let the helper report changed paths, then update
+          <code>config_data.yml</code> in a visible edit. That makes version changes reviewable and keeps the config
+          file as the source of truth.</p>
+        </section>
 
 </main>
 <!-- /main column -->
