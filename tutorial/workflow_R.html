@@ -3029,10 +3029,9 @@ vertical-align: -.125em;
   <li><a href="#part-1-use-the-config-file" id="toc-part-1-use-the-config-file" class="nav-link" data-scroll-target="#part-1-use-the-config-file"><span class="header-section-number">2</span> Part 1: Use The Config File</a>
   <ul class="collapse">
   <li><a href="#read-the-config" id="toc-read-the-config" class="nav-link" data-scroll-target="#read-the-config"><span class="header-section-number">2.1</span> Read The Config</a></li>
-  <li><a href="#select-one-dataset" id="toc-select-one-dataset" class="nav-link" data-scroll-target="#select-one-dataset"><span class="header-section-number">2.2</span> Select One Dataset</a></li>
-  <li><a href="#read-and-filter" id="toc-read-and-filter" class="nav-link" data-scroll-target="#read-and-filter"><span class="header-section-number">2.3</span> Read And Filter</a></li>
-  <li><a href="#combine-with-a-different-dataset" id="toc-combine-with-a-different-dataset" class="nav-link" data-scroll-target="#combine-with-a-different-dataset"><span class="header-section-number">2.4</span> Combine With A Different Dataset</a></li>
-  <li><a href="#write-the-output" id="toc-write-the-output" class="nav-link" data-scroll-target="#write-the-output"><span class="header-section-number">2.5</span> Write The Output</a></li>
+  <li><a href="#read-and-filter" id="toc-read-and-filter" class="nav-link" data-scroll-target="#read-and-filter"><span class="header-section-number">2.2</span> Read And Filter</a></li>
+  <li><a href="#combine-with-a-different-dataset" id="toc-combine-with-a-different-dataset" class="nav-link" data-scroll-target="#combine-with-a-different-dataset"><span class="header-section-number">2.3</span> Combine With A Different Dataset</a></li>
+  <li><a href="#write-the-output" id="toc-write-the-output" class="nav-link" data-scroll-target="#write-the-output"><span class="header-section-number">2.4</span> Write The Output</a></li>
   </ul></li>
   <li><a href="#part-2-optional-helpers" id="toc-part-2-optional-helpers" class="nav-link" data-scroll-target="#part-2-optional-helpers"><span class="header-section-number">3</span> <span class="toc-only">Part 2:</span> Optional Helpers</a>
   <ul class="collapse">
@@ -3154,33 +3153,40 @@ Simulated data
 <p>This tutorial uses simulated data only. This is <strong>not</strong> CBS data.</p>
 </div>
 </div>
+
 <section class="level1">
   <h1 data-number="1">Why is this useful</h1>
-  <p>CBS projects can become very difficult to rerun or manage because they
-  involve many different file paths, versions, columns and output locations.
-  When these are then also scattered between various scripts it is very hard
-  to keep track or change anything. This becomes a problem when there is a
-  new version of the data, you want to run the same analysis on different
-  years, or a colleague wants to make use of your analysis but wants to
-  change some files. Luckily there is an easy solution. Centralize all your
-  data choices in a single YAML file separate from your analysis.</p>
+  <p>When you rerun an income analysis, a different data release, birth
+  cohort, or rule for missing income can change your estimate. Keeping
+  those choices in one YAML file makes it easier for you or a colleague
+  with data access to see how the result was produced and rerun the
+  analysis with the same settings.</p>
+  <p>Suppose your tables and figures come from two scripts that both filter
+  on <code>year &gt; 2020</code>. You change the cutoff from 2020 to 2021 in
+  one script and forget the other. Now your tables and figures cover
+  different years. If both scripts read <code>study_year</code> from the same
+  YAML file, you change it once.</p>
+  <p>The same thing can happen with filenames. You give the cleaned data a
+  new filename, and your tables script keeps reading the old file. As long as
+  that file still exists, the script can produce outdated tables without an
+  error.</p>
 </section>
 <section id="workflow-overview" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Workflow Overview</h1>
-<p>This example follows three stages.</p>
+<p>Here’s how the config helps at each stage.</p>
 <div class="workflow-cards">
 <div class="workflow-card">
-<p><strong>Data retrieval</strong> <span>This is the stage where you gather data from various datasets and join them together. The setup for the analysis stage.</span></p>
+<p><strong>Data preprocessing</strong> <span>Choose which files to read and which records to keep.</span></p>
 </div>
 <div class="workflow-card">
-<p><strong>Data analysis</strong> <span>This is where you try to draw conclusions from data, usually involves some type of regression or other statistical test.</span></p>
+<p><strong>Data analysis</strong> <span>Point each analysis script to the same cleaned file.</span></p>
 </div>
 <div class="workflow-card">
-<p><strong>Output of results</strong> <span>This is where you decide how to store your findings, such as graphs, figures, or coefficients.</span></p>
+<p><strong>Output of results</strong> <span>Set where to save your tables and figures.</span></p>
 </div>
 </div>
-<p>The config helps with the first and last stages. In this example, we select women born between 2000 and 2003. The YAML records which files to read, which birth years to keep, and where to save the cleaned data.</p>
-<p>YAML is a plain-text format for storing settings. Settings have names and values, and indentation groups related settings together. Keeping them in one file makes it easier to share your setup and see which settings to change when you rerun an analysis for a different year.</p>
+<p>In this example, we use the config to select women born between 2000 and 2003.</p>
+<p>A YAML file is a text file that holds the settings your scripts use. In the example below, <code>birth_year_min: 2000</code> sets the earliest birth year to include. Indenting <code>birth_year_min</code> under <code>parameters</code> groups it with the other settings. Keeping these settings in one file makes it easier to share them with a colleague or change which years to include when you rerun the analysis.</p>
 <p>This example shows how CBS file paths are recorded in the YAML. The code below reads the supplied <code>config_data.yml</code>, which points to simulated files.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">output_paths</span><span class="kw">:</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cleaned_data_r</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;processed_data/gba_income.rds&quot;</span></span>
@@ -3211,7 +3217,7 @@ Simulated data
 </section>
 <section id="part-1-use-the-config-file" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Part 1: Use The Config File</h1>
-<p>Start by reading the YAML into R, then select the dataset and columns you need.</p>
+<p>We’ll select women born between 2000 and 2003 and link their records to income data from 2021 and 2022. The YAML records who we include and which files we use, so a colleague with data access can check how we built the sample and rerun the same steps.</p>
 <section id="read-the-config" class="level2" data-number="2.1">
 <h2 data-number="2.1" class="anchored" data-anchor-id="read-the-config"><span class="header-section-number">2.1</span> Read The Config</h2>
 <div class="cell">
@@ -3221,49 +3227,34 @@ Simulated data
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>config <span class="ot">&lt;-</span> yaml<span class="sc">::</span><span class="fu">read_yaml</span>(CONFIG, <span class="at">fileEncoding =</span> <span class="st">&quot;UTF-8&quot;</span>)</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>datasets <span class="ot">&lt;-</span> config<span class="sc">$</span>datasets</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(datasets)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> config<span class="sc">$</span>parameters</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(datasets)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt; [1] &quot;GBAPERSOONTAB&quot;  &quot;INPATAB&quot;        &quot;VSLPOSTCODEBUS&quot;</code></pre>
 </div>
 </div>
 </section>
-<section id="select-one-dataset" class="level2" data-number="2.2">
-<h2 data-number="2.2" class="anchored" data-anchor-id="select-one-dataset"><span class="header-section-number">2.2</span> Select One Dataset</h2>
-<p>Select <code>GBAPERSOONTAB</code> and get the file path for 2023.</p>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>dataset <span class="ot">&lt;-</span> datasets<span class="sc">$</span>GBAPERSOONTAB</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>read_path <span class="ot">&lt;-</span> dataset<span class="sc">$</span>path_sav[[<span class="st">&quot;2023&quot;</span>]]</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>columns <span class="ot">&lt;-</span> dataset<span class="sc">$</span>columns</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>read_path</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>#&gt; [1] &quot;cbs_synthetic/Bevolking/GBAPERSOONTAB/2023/GBAPERSOON2023TABV2.sav&quot;</code></pre>
-</div>
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>columns</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>#&gt; [1] &quot;RINPERSOONS&quot;      &quot;RINPERSOON&quot;       &quot;GBAGEBOORTEJAAR&quot;  &quot;GBAGEBOORTEMAAND&quot;
-#&gt; [5] &quot;GBAGESLACHT&quot;</code></pre>
-</div>
-</div>
-</section>
-<section id="read-and-filter" class="level2" data-number="2.3">
-<h2 data-number="2.3" class="anchored" data-anchor-id="read-and-filter"><span class="header-section-number">2.3</span> Read And Filter</h2>
+<section id="read-and-filter" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="read-and-filter"><span class="header-section-number">2.2</span> Read And Filter</h2>
 <p>The config supplies paths, columns, and reusable values. The filtering logic stays in R.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>gba <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_sav</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  read_path,</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">col_select =</span> <span class="fu">all_of</span>(columns)</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> config<span class="sc">$</span>parameters</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>filtered <span class="ot">&lt;-</span> gba <span class="sc">|&gt;</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(RINPERSOONS <span class="sc">==</span> params<span class="sc">$</span>resident_value) <span class="sc">|&gt;</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">between</span>(GBAGEBOORTEJAAR, params<span class="sc">$</span>birth_year_min, params<span class="sc">$</span>birth_year_max)) <span class="sc">|&gt;</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(GBAGESLACHT <span class="sc">==</span> params<span class="sc">$</span>female_value)</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>filtered</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>path_GBAPERSOON <span class="ot">&lt;-</span> datasets<span class="sc">$</span>GBAPERSOONTAB<span class="sc">$</span>path_sav[[<span class="st">&quot;2023&quot;</span>]]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>path_GBAPERSOON</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>gba <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_sav</span>(</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  path_GBAPERSOON,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">col_select =</span> <span class="fu">all_of</span>(datasets<span class="sc">$</span>GBAPERSOONTAB<span class="sc">$</span>columns)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>filtered <span class="ot">&lt;-</span> gba <span class="sc">|&gt;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(RINPERSOONS <span class="sc">==</span> params<span class="sc">$</span>resident_value) <span class="sc">|&gt;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">between</span>(GBAGEBOORTEJAAR, params<span class="sc">$</span>birth_year_min, params<span class="sc">$</span>birth_year_max)) <span class="sc">|&gt;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(GBAGESLACHT <span class="sc">==</span> params<span class="sc">$</span>female_value)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>filtered</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>#&gt; # A tibble: 2 × 5
+<pre><code>#&gt; [1] &quot;cbs_synthetic/Bevolking/GBAPERSOONTAB/2023/GBAPERSOON2023TABV2.sav&quot;
+#&gt; # A tibble: 2 × 5
 #&gt;   RINPERSOONS RINPERSOON GBAGEBOORTEJAAR GBAGEBOORTEMAAND GBAGESLACHT
 #&gt;   &lt;chr&gt;       &lt;chr&gt;                &lt;dbl&gt;            &lt;dbl&gt;       &lt;dbl&gt;
 #&gt; 1 R           001234568             2000                2           2
@@ -3272,30 +3263,33 @@ Simulated data
 </div>
 <p><code>GBAGESLACHT</code> uses CBS coding: <code>1 = man</code>, <code>2 = female</code>.</p>
 </section>
-<section id="combine-with-a-different-dataset" class="level2" data-number="2.4">
-<h2 data-number="2.4" class="anchored" data-anchor-id="combine-with-a-different-dataset"><span class="header-section-number">2.4</span> Combine With A Different Dataset</h2>
+<section id="combine-with-a-different-dataset" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="combine-with-a-different-dataset"><span class="header-section-number">2.3</span> Combine With A Different Dataset</h2>
 <p>Most processing scripts do more than filter one table. Here we read two years of <code>INPATAB</code>, calculate the average income, and merge that back onto the filtered person table.</p>
-<p>The YAML lists the income files and the code used to mark missing income. We stack the two years, keep the observed income values, and calculate an average for each person. People with no observed income stay in the final data with <code>NA</code> for their average income.</p>
+<p>The YAML lists the income files and the code used to mark missing income. If the code for missing income (9,999,999,999) is counted as a real income, even one record can pull the average up sharply. We stack the two years, keep the observed income values, and calculate an average for each person. People with no observed income stay in the final data with <code>NA</code> for their average income.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>income_paths <span class="ot">&lt;-</span> datasets<span class="sc">$</span>INPATAB<span class="sc">$</span>path_sav</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>income_columns <span class="ot">&lt;-</span> datasets<span class="sc">$</span>INPATAB<span class="sc">$</span>columns</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>income_2021 <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_sav</span>(</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  income_paths[[<span class="st">&quot;2021&quot;</span>]], <span class="at">col_select =</span> <span class="fu">all_of</span>(income_columns)</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>income_2022 <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_sav</span>(</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  income_paths[[<span class="st">&quot;2022&quot;</span>]], <span class="at">col_select =</span> <span class="fu">all_of</span>(income_columns)</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>income_average <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(income_2021, income_2022) <span class="sc">|&gt;</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(INPBELI), INPBELI <span class="sc">!=</span> params<span class="sc">$</span>missing_income) <span class="sc">|&gt;</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(RINPERSOONS, RINPERSOON) <span class="sc">|&gt;</span></span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">avg_income_2021_2022 =</span> <span class="fu">mean</span>(INPBELI), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>)</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>analysis_data <span class="ot">&lt;-</span> filtered <span class="sc">|&gt;</span></span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(income_average, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;RINPERSOONS&quot;</span>, <span class="st">&quot;RINPERSOON&quot;</span>))</span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>analysis_data</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>income_paths <span class="ot">&lt;-</span> datasets<span class="sc">$</span>INPATAB<span class="sc">$</span>path_sav</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>income_columns <span class="ot">&lt;-</span> datasets<span class="sc">$</span>INPATAB<span class="sc">$</span>columns</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>income_2021 <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_sav</span>(</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  income_paths[[<span class="st">&quot;2021&quot;</span>]], <span class="at">col_select =</span> <span class="fu">all_of</span>(income_columns)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>income_2022 <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_sav</span>(</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  income_paths[[<span class="st">&quot;2022&quot;</span>]], <span class="at">col_select =</span> <span class="fu">all_of</span>(income_columns)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>income_average <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(income_2021, income_2022) <span class="sc">|&gt;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.na</span>(INPBELI),</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    INPBELI <span class="sc">!=</span> params<span class="sc">$</span>missing_income <span class="co"># Exclude the missing-income code.</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(RINPERSOONS, RINPERSOON) <span class="sc">|&gt;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">avg_income_2021_2022 =</span> <span class="fu">mean</span>(INPBELI), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>)</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>analysis_data <span class="ot">&lt;-</span> filtered <span class="sc">|&gt;</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(income_average, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;RINPERSOONS&quot;</span>, <span class="st">&quot;RINPERSOON&quot;</span>))</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>analysis_data</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt; # A tibble: 2 × 6
 #&gt;   RINPERSOONS RINPERSOON GBAGEBOORTEJAAR GBAGEBOORTEMAAND GBAGESLACHT
@@ -3306,15 +3300,15 @@ Simulated data
 </div>
 </div>
 </section>
-<section id="write-the-output" class="level2" data-number="2.5">
-<h2 data-number="2.5" class="anchored" data-anchor-id="write-the-output"><span class="header-section-number">2.5</span> Write The Output</h2>
+<section id="write-the-output" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="write-the-output"><span class="header-section-number">2.4</span> Write The Output</h2>
 <p>Save the cleaned data as an RDS file. Your next R script can load it with <code>readRDS(config$output_paths$cleaned_data_r)</code>. Both scripts use the same path from the YAML.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>path_clean <span class="ot">&lt;-</span> config<span class="sc">$</span>output_paths<span class="sc">$</span>cleaned_data_r</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(path_clean), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(analysis_data, path_clean)</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Wrote&quot;</span>, <span class="fu">nrow</span>(analysis_data), <span class="st">&quot;rows to&quot;</span>, path_clean, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>path_clean <span class="ot">&lt;-</span> config<span class="sc">$</span>output_paths<span class="sc">$</span>cleaned_data_r</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(path_clean), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(analysis_data, path_clean)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Wrote&quot;</span>, <span class="fu">nrow</span>(analysis_data), <span class="st">&quot;rows to&quot;</span>, path_clean, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt; Wrote 2 rows to processed_data/gba_income.rds</code></pre>
 </div>
@@ -3329,15 +3323,15 @@ Simulated data
 <h2 data-number="3.1" class="anchored" data-anchor-id="import-the-helper-file"><span class="header-section-number">3.1</span> Import The Helper File</h2>
 <p>Download <a href="https://raw.githubusercontent.com/sodascience/reproducible_cbs/main/cbs.R">cbs.R</a> and upload it to your project folder alongside <code>config_data.yml</code>. Run this from that folder.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;cbs.R&quot;</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;cbs.R&quot;</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section id="read-a-declared-dataset" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="read-a-declared-dataset"><span class="header-section-number">3.2</span> Read A Declared Dataset</h2>
 <p>The helper can read the same <code>GBAPERSOONTAB</code> dataset using the config entry.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>gba_helper <span class="ot">&lt;-</span> <span class="fu">cbs_read_from_config</span>(<span class="st">&quot;GBAPERSOONTAB&quot;</span>, config, <span class="at">year =</span> <span class="dv">2023</span>)</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>gba_helper</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>gba_helper <span class="ot">&lt;-</span> <span class="fu">cbs_read_from_config</span>(<span class="st">&quot;GBAPERSOONTAB&quot;</span>, config, <span class="at">year =</span> <span class="dv">2023</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>gba_helper</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>#&gt; # A tibble: 8 × 5
 #&gt;   RINPERSOONS RINPERSOON GBAGEBOORTEJAAR GBAGEBOORTEMAAND GBAGESLACHT
@@ -3358,15 +3352,15 @@ Simulated data
 <p>CBS sometimes moves files or releases new versions with different filenames. Check your paths before rerunning a project so you know whether the files in your YAML are still readable. If a file is missing, the helper suggests a newer version when it finds one in the same folder.</p>
 <p>The tutorial config intentionally points one dataset at missing <code>V2</code> CSV files. The simulated <code>V3</code> files show what a replacement looks like.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cbs_verify_paths</span>(CONFIG)</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      GBAPERSOONTAB[2023]</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   MISS    INPATAB[2021]: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V2.csv</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;           suggested: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   MISS    INPATAB[2022]: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V2.csv</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;           suggested: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv</span></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      INPATAB[2021] (sav)</span></span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      INPATAB[2022] (sav)</span></span>
-<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      VSLPOSTCODEBUS</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cbs_verify_paths</span>(CONFIG)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      GBAPERSOONTAB[2023]</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   MISS    INPATAB[2021]: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V2.csv</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;           suggested: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   MISS    INPATAB[2022]: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V2.csv</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;           suggested: cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      INPATAB[2021] (sav)</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      INPATAB[2022] (sav)</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   OK      VSLPOSTCODEBUS</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <div class="callout callout-style-simple callout-tip no-icon callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -3385,30 +3379,29 @@ Why the helper does not edit YAML
 <section id="update-the-config-deliberately" class="level2" data-number="3.4">
 <h2 data-number="3.4" class="anchored" data-anchor-id="update-the-config-deliberately"><span class="header-section-number">3.4</span> Update The Config Deliberately</h2>
 <p>After checking the suggested paths, replace the <code>V2</code> CSV paths under <code>datasets</code> → <code>INPATAB</code> → <code>path</code> in <code>config_data.yml</code> with the suggested <code>V3</code> paths.</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">path</span><span class="kw">:</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">2021</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv&quot;</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">2022</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv&quot;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">path</span><span class="kw">:</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">2021</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv&quot;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">2022</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv&quot;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Check what changed before switching to a new data version. A different version can contain different records, columns, or missing-value codes.</p>
 <p>Reload the YAML and read the 2022 CSV. The helper uses the SAV to look up column types, so person IDs keep their leading zeros. Pass the missing income code from the YAML for <code>INPBELI</code>.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>config <span class="ot">&lt;-</span> yaml<span class="sc">::</span><span class="fu">read_yaml</span>(CONFIG, <span class="at">fileEncoding =</span> <span class="st">&quot;UTF-8&quot;</span>)</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>income <span class="ot">&lt;-</span> <span class="fu">cbs_read_from_config</span>(</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;INPATAB&quot;</span>,</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  config,</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">year =</span> <span class="dv">2022</span>,</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">missing_values =</span> <span class="fu">list</span>(<span class="at">INPBELI =</span> config<span class="sc">$</span>parameters<span class="sc">$</span>missing_income)</span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>income</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>config <span class="ot">&lt;-</span> yaml<span class="sc">::</span><span class="fu">read_yaml</span>(CONFIG, <span class="at">fileEncoding =</span> <span class="st">&quot;UTF-8&quot;</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>income <span class="ot">&lt;-</span> <span class="fu">cbs_read_from_config</span>(</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;INPATAB&quot;</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  config,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">year =</span> <span class="dv">2022</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">missing_values =</span> <span class="fu">list</span>(<span class="at">INPBELI =</span> config<span class="sc">$</span>parameters<span class="sc">$</span>missing_income)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>income</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 </section>
 <section id="summary" class="level1" data-number="4">
 <h1 data-number="4"><span class="header-section-number">4</span> Summary</h1>
-<p>The config file solves the visibility problem. It gives the project one place where readers can see which CBS files, years, columns, parameters, and output paths were used.</p>
-<p>The processing script solves the analysis problem. It reads the config, filters the person table, combines it with income, and writes one cleaned output on which the actual analysis can be run later.</p>
-<p>The helper file solves small repetitive problems. It is useful for path checks, latest-version lookup, declared-dataset reading, and SPSS metadata. It should remain optional: a researcher can always read the YAML directly and use ordinary R.</p>
-<p>The safest workflow is deliberate. Let the helper report changed paths, then update <code>config_data.yml</code> in a visible edit. That makes version changes reviewable and keeps the config file as the source of truth.</p>
+<p>Keep <code>config_data.yml</code> with your R scripts. It shows which files you used, who you included, and where you saved the cleaned data. When you rerun the analysis for a different group or year, change those settings in the YAML.</p>
+<p>Load <code>cbs.R</code> to read the files listed in your YAML and check their paths. If a CBS file is missing, the helper can suggest a newer version.</p>
+<p>When you export your code from CBS Remote Access, include <code>config_data.yml</code>. Share the scripts and the YAML together so others can see which settings you used. For help publishing your code, see <a href="https://odissei-soda.nl/tutorials/share-your-reserarch-code/">SoDa’s guide to sharing research code</a>. You can also submit your project to the <a href="https://odissei-data.github.io/ODISSEI-code-library/">ODISSEI Code Library</a>.</p>
 </section>
 
 </main>

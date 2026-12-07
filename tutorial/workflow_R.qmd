@@ -128,49 +128,53 @@ This tutorial uses simulated data only. This is **not** CBS data.
 ```{=html}
 <section class="level1">
   <h1 data-number="1">Why is this useful</h1>
-  <p>CBS projects can become very difficult to rerun or manage because they
-  involve many different file paths, versions, columns and output locations.
-  When these are then also scattered between various scripts it is very hard
-  to keep track or change anything. This becomes a problem when there is a
-  new version of the data, you want to run the same analysis on different
-  years, or a colleague wants to make use of your analysis but wants to
-  change some files. Luckily there is an easy solution. Centralize all your
-  data choices in a single YAML file separate from your analysis.</p>
+  <p>When you rerun an income analysis, a different data release, birth
+  cohort, or rule for missing income can change your estimate. Keeping
+  those choices in one YAML file makes it easier for you or a colleague
+  with data access to see how the result was produced and rerun the
+  analysis with the same settings.</p>
+  <p>Suppose your tables and figures come from two scripts that both filter
+  on <code>year &gt; 2020</code>. You change the cutoff from 2020 to 2021 in
+  one script and forget the other. Now your tables and figures cover
+  different years. If both scripts read <code>study_year</code> from the same
+  YAML file, you change it once.</p>
+  <p>The same thing can happen with filenames. You give the cleaned data a
+  new filename, and your tables script keeps reading the old file. As long as
+  that file still exists, the script can produce outdated tables without an
+  error.</p>
 </section>
 ```
 
 # Workflow Overview
 
-This example follows three stages.
+Here’s how the config helps at each stage.
 
 ::: {.workflow-cards}
 <div class="workflow-card">
-<strong>Data retrieval</strong>
-<span>This is the stage where you gather data from various datasets and
-join them together. The setup for the analysis stage.</span>
+<strong>Data preprocessing</strong>
+<span>Choose which files to read and which records to keep.</span>
 </div>
 
 <div class="workflow-card">
 <strong>Data analysis</strong>
-<span>This is where you try to draw conclusions from data, usually
-involves some type of regression or other statistical test.</span>
+<span>Point each analysis script to the same cleaned file.</span>
 </div>
 
 <div class="workflow-card">
 <strong>Output of results</strong>
-<span>This is where you decide how to store your findings, such as
-graphs, figures, or coefficients.</span>
+<span>Set where to save your tables and figures.</span>
 </div>
 :::
 
-The config helps with the first and last stages. In this example, we
-select women born between 2000 and 2003. The YAML records which files to
-read, which birth years to keep, and where to save the cleaned data.
+In this example, we use the config to select women born between 2000
+and 2003.
 
-YAML is a plain-text format for storing settings. Settings have names
-and values, and indentation groups related settings together. Keeping
-them in one file makes it easier to share your setup and see which
-settings to change when you rerun an analysis for a different year.
+A YAML file is a text file that holds the settings your scripts use. In
+the example below, `birth_year_min: 2000` sets the earliest birth year to
+include. Indenting `birth_year_min` under `parameters` groups it with the
+other settings. Keeping these settings in one file makes it easier to
+share them with a colleague or change which years to include when you
+rerun the analysis.
 
 This example shows how CBS file paths are recorded in the YAML. The code
 below reads the supplied `config_data.yml`, which points to simulated
@@ -215,8 +219,10 @@ do for you.
 
 # Part 1: Use The Config File
 
-Start by reading the YAML into R, then select the dataset and columns
-you need.
+We’ll select women born between 2000 and 2003 and link their records to
+income data from 2021 and 2022. The YAML records who we include and which
+files we use, so a colleague with data access can check how we built the
+sample and rerun the same steps.
 
 ## Read The Config
 
@@ -227,20 +233,8 @@ CONFIG <- "config_data.yml"
 config <- yaml::read_yaml(CONFIG, fileEncoding = "UTF-8")
 
 datasets <- config$datasets
+params <- config$parameters
 names(datasets)
-```
-
-## Select One Dataset
-
-Select `GBAPERSOONTAB` and get the file path for 2023.
-
-```{r direct-indexing}
-dataset <- datasets$GBAPERSOONTAB
-read_path <- dataset$path_sav[["2023"]]
-columns <- dataset$columns
-
-read_path
-columns
 ```
 
 ## Read And Filter
@@ -249,12 +243,15 @@ The config supplies paths, columns, and reusable values. The filtering
 logic stays in R.
 
 ```{r read-filter}
+#| results: hold
+path_GBAPERSOON <- datasets$GBAPERSOONTAB$path_sav[["2023"]]
+path_GBAPERSOON
+
 gba <- haven::read_sav(
-  read_path,
-  col_select = all_of(columns)
+  path_GBAPERSOON,
+  col_select = all_of(datasets$GBAPERSOONTAB$columns)
 )
 
-params <- config$parameters
 filtered <- gba |>
   filter(RINPERSOONS == params$resident_value) |>
   filter(between(GBAGEBOORTEJAAR, params$birth_year_min, params$birth_year_max)) |>
@@ -272,9 +269,11 @@ years of `INPATAB`, calculate the average income, and merge that back
 onto the filtered person table.
 
 The YAML lists the income files and the code used to mark missing
-income. We stack the two years, keep the observed income values, and
-calculate an average for each person. People with no observed income
-stay in the final data with `NA` for their average income.
+income. If the code for missing income (9,999,999,999) is counted as a
+real income, even one record can pull the average up sharply. We stack
+the two years, keep the observed income values, and calculate an average
+for each person. People with no observed income stay in the final data
+with `NA` for their average income.
 
 ```{r combine-income}
 income_paths <- datasets$INPATAB$path_sav
@@ -288,7 +287,10 @@ income_2022 <- haven::read_sav(
 )
 
 income_average <- bind_rows(income_2021, income_2022) |>
-  filter(!is.na(INPBELI), INPBELI != params$missing_income) |>
+  filter(
+    !is.na(INPBELI),
+    INPBELI != params$missing_income # Exclude the missing-income code.
+  ) |>
   group_by(RINPERSOONS, RINPERSOON) |>
   summarise(avg_income_2021_2022 = mean(INPBELI), .groups = "drop")
 
@@ -412,19 +414,17 @@ income
 
 # Summary
 
-The config file solves the visibility problem. It gives the project one
-place where readers can see which CBS files, years, columns, parameters,
-and output paths were used.
+Keep `config_data.yml` with your R scripts. It shows which files
+you used, who you included, and where you saved the cleaned data. When
+you rerun the analysis for a different group or year, change those
+settings in the YAML.
 
-The processing script solves the analysis problem. It reads the config,
-filters the person table, combines it with income, and writes one
-cleaned output on which the actual analysis can be run later.
+Load `cbs.R` to read the files listed in your YAML and check their
+paths. If a CBS file is missing, the helper can suggest a newer version.
 
-The helper file solves small repetitive problems. It is useful for path
-checks, latest-version lookup, declared-dataset reading, and SPSS
-metadata. It should remain optional: a researcher can always read the
-YAML directly and use ordinary R.
-
-The safest workflow is deliberate. Let the helper report changed paths,
-then update `config_data.yml` in a visible edit. That makes version
-changes reviewable and keeps the config file as the source of truth.
+When you export your code from CBS Remote Access, include
+`config_data.yml`. Share the scripts and the YAML together so others
+can see which settings you used. For help publishing your code, see
+[SoDa’s guide to sharing research code](https://odissei-soda.nl/tutorials/share-your-reserarch-code/).
+You can also submit your project to the
+[ODISSEI Code Library](https://odissei-data.github.io/ODISSEI-code-library/).
