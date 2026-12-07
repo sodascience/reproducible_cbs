@@ -5,6 +5,7 @@
 
 output_paths:
   cleaned_data: "processed_data/gba_income.csv"
+  cleaned_data_r: "processed_data/gba_income.rds"
   results: "results"
 
 parameters:
@@ -12,6 +13,7 @@ parameters:
   birth_year_min: 2000
   birth_year_max: 2003
   female_value: 2 # GBAGESLACHT: 1 = man, 2 = female
+  missing_income: 9999999999.0 # Missing-value code for INPBELI in the R example
 
 datasets:
   GBAPERSOONTAB:

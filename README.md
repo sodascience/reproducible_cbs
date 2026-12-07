@@ -116,9 +116,10 @@ Use `path` only when the file you read is different from the SAV file.
 For example, `INPATAB` reads a CSV from `geconverteerde data/`, but
 keeps `path_sav` so scripts can still look up the original SAV metadata.
 
-Missing-value sentinel codes should not live in `config_data.yml`.
-Handle them in the processing script or pass them as optional arguments
-to the helper readers.
+Record known missing-value codes in `config_data.yml` when the analysis
+depends on them. The R tutorial records the code for missing income under
+`parameters` and shows how to apply it in the processing script or pass it
+to the helper when reading a CSV.
 
 ## What Belongs In The Config
 
@@ -161,7 +162,7 @@ read_path <- dataset$path_sav[[as.character(year)]]
 
 data <- haven::read_sav(
   read_path,
-  col_select = tidyselect::all_of(columns)
+  col_select = all_of(columns)
 )
 ```
 
@@ -296,7 +297,9 @@ Other R helper functions:
 | `cbs_read_from_config(name, config, year = NULL, ...)` | Read a dataset declared in the config |
 | `cbs_read_dataset(...)` | Low-level reader for one SAV or CSV file |
 
-SPSS-derived schema and missing-value handling are optional and explicit:
+The helper can also expose missing values explicitly declared in a SAV
+file. For other missing-value codes, pass a rule from your YAML as shown
+in the R tutorial.
 
 ```r
 metadata <- cbs_read_spss_metadata(config$datasets$INPATAB$path_sav[["2022"]])

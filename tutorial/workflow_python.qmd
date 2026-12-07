@@ -1,7 +1,7 @@
 ---
 title: "CBS Config Workflow"
 subtitle: "A Python problem-solving tutorial"
-date: today
+date: 2026-05-19
 format:
   html:
     theme: cosmo
@@ -51,6 +51,7 @@ editor:
   body { line-height: 1.58; }
   h1, h2, h3 { letter-spacing: 0; }
   h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 0.25rem; }
+  h1 .toc-only { display: none; }
   code, pre code, pre.sourceCode code {
     font-family: var(--bs-font-monospace) !important;
     font-size: 0.92rem;
@@ -104,38 +105,52 @@ from pathlib import Path
 subprocess.run([sys.executable, "setup_data.py"], check=True)
 ```
 
-::: {.callout-important icon="false"}
-## Synthetic tutorial data
-
-This tutorial is not using real CBS data. It generates a small synthetic
-CBS-like dataset under `tutorial/cbs_synthetic/` so the workflow can be
-rendered outside the CBS Remote Access environment.
-:::
+```{=html}
+<section class="level1">
+  <h1 data-number="1">Why is this useful</h1>
+  <p>CBS projects can become very difficult to rerun or manage because they
+  involve many different file paths, versions, columns and output locations.
+  When these are then also scattered between various scripts it is very hard
+  to keep track or change anything. This becomes a problem when there is a
+  new version of the data, you want to run the same analysis on different
+  years, or a colleague wants to make use of your analysis but wants to
+  change some files. Luckily there is an easy solution. Centralize all your
+  data choices in a single YAML file separate from your analysis.</p>
+</section>
+```
 
 # Workflow Overview
 
-CBS projects often become hard to rerun because file paths, versions,
-columns, and output locations are scattered across scripts. The fix is
-small: put data choices in one YAML file, then keep analysis logic in
-ordinary Python.
+Data analysis projects invariably consist of three main stages
 
 <div class="workflow-card">
-<strong>Problem</strong>
-<span>Hard-coded CBS paths make it difficult to see which data version a
-script used.</span>
+<strong>Data retrieval</strong>
+<span>This is the stage where you gather data from various datasets and
+join them together. The setup for the analysis stage.</span>
 </div>
 
 <div class="workflow-card">
-<strong>Config-only workflow</strong>
-<span>Read `config_data.yml` directly, select a dataset entry, and use
-ordinary Python to read and filter the data.</span>
+<strong>Data analysis</strong>
+<span>This is where you try to draw conclusions from data, usually
+involves some type of regression or other statistical test.</span>
 </div>
 
 <div class="workflow-card">
-<strong>Optional helpers</strong>
-<span>Use `cbs.py` only when it saves repetition: checking paths,
-reading SPSS metadata, or reading a declared dataset.</span>
+<strong>Output of results</strong>
+<span>This is where you decide how to store your findings, such as
+graphs, figures, or coefficients.</span>
 </div>
+
+This workflow will be very useful in the first and last stage. Just to
+give you an intuition, let&#39;s say you&#39;re trying to analyze personal data
+of men born between 1983 and 1998. Ordinarily you would do a function call
+for R to read the table based on the path which you have to copy paste.
+Only then to do filtering and manually having to enter the years. Now
+instead of copy pasting directly in the code you can read the YAML and
+use defined variables such as men_data_path, birth_year_min. Similarly
+for the output you can define where it should go, such that all graphs
+for example now end up in the same folder instead of having to do that
+for each graph separately.
 
 A minimal config looks like this:
 
@@ -167,8 +182,8 @@ datasets:
 
 # Part 1: Use The Config File
 
-This first part does not use `cbs.py`. It shows that the core workflow
-is just YAML plus normal Python.
+Now that you have an idea of what type of information should go in the
+YAML config we&#39;re going to show you how to use it.
 
 ## Read The Config
 
@@ -279,6 +294,8 @@ analysis_data = filtered.join(
 analysis_data
 ```
 
+::: {.section}
+
 ## Write The Output
 
 Data processing is often one script in a longer workflow. A later
@@ -296,7 +313,12 @@ analysis_data.write_csv(path_clean)
 print(f"Wrote {len(analysis_data)} rows to {path_clean}")
 ```
 
-# Part 2: Optional Helpers
+:::
+
+Congrats! You now know how to work with YAML to create a more
+manageable CBS project.
+
+# [Part 2:]{.toc-only} Optional Helpers {#part-2-optional-helpers}
 
 The helper file is a small Python module called `cbs.py`. It is not a
 pipeline framework and it does not replace the config file. It only
@@ -388,8 +410,10 @@ print(latest)
 
 Avoid silent automatic rewrites unless you inspect the config diff. A
 newer CBS file can change rows, variables, labels, or missing-value
-metadata; if that happens, downstream scripts may break or quietly
-answer a slightly different question.
+metadata; if that happens, your scripts may suddenly break or your
+results will suddenly change since the analysis is run on different
+data. Both of these are (usually) undesirable so be sure to make
+conscious choices regarding this.
 
 Once the YAML is updated, reload it and pass the SPSS-derived schema and
 missing-value rules explicitly.
@@ -417,12 +441,12 @@ and output paths were used.
 
 The processing script solves the analysis problem. It reads the config,
 filters the person table, combines it with income, and writes one
-cleaned output for later scripts to reuse.
+cleaned output on which the actual analysis can be run later.
 
-The helper file solves small repetition problems. It is useful for path
+The helper file solves small repetitive problems. It is useful for path
 checks, latest-version lookup, declared-dataset reading, and SPSS
 metadata. It should remain optional: a researcher can always read the
-YAML directly and use ordinary Python.
+YAML directly and use ordinary R.
 
 The safest workflow is deliberate. Let the helper report changed paths,
 then update `config_data.yml` in a visible edit. That makes version
