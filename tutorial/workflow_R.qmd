@@ -131,17 +131,17 @@ This tutorial uses simulated data only. This is **not** CBS data.
   <p>When you rerun an income analysis, a different data release, birth
   cohort, or rule for missing income can change your estimate. Keeping
   those choices in one YAML file makes it easier for you or a colleague
-  with data access to see how the result was produced and rerun the
-  analysis with the same settings.</p>
+  with data access to see how the result was produced. Additionally it makes it 
+  easier to rerun the analysis, possibly with different settings.</p>
   <p>Suppose your tables and figures come from two scripts that both filter
   on <code>year &gt; 2020</code>. You change the cutoff from 2020 to 2021 in
   one script and forget the other. Now your tables and figures cover
   different years. If both scripts read <code>study_year</code> from the same
-  YAML file, you change it once.</p>
+  YAML file, you change it once and the change occurs everywhere.</p>
   <p>The same thing can happen with filenames. You give the cleaned data a
-  new filename, and your tables script keeps reading the old file. As long as
-  that file still exists, the script can produce outdated tables without an
-  error.</p>
+  new filename, and your tables script keeps reading the old file. In this case
+  you get outdated tables or your code breaks. Both of these issues don't 
+  materialize if a path from the YAML file is used.</p>
 </section>
 ```
 
