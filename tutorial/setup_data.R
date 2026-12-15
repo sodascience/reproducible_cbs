@@ -1,6 +1,6 @@
 # Generate synthetic CBS-like microdata for testing the R pipeline.
-# Mirrors setup_data.py — same data, written via haven::write_sav and
-# readr::write_csv so the R qmd is self-contained.
+# Uses the same example records as setup_data.py. In the R example,
+# the income code is stored as a regular value in both SAV and CSV files.
 
 library(haven)
 library(readr)
@@ -24,15 +24,9 @@ gba_persons <- data.frame(
 inpatab <- data.frame(
   RINPERSOONS = RINS_TYPE,
   RINPERSOON  = RINS,
-  # 9_999_999_999 is the CBS sentinel for "missing" in income columns.
+  # 9999999999 represents missing income in these simulated records.
   INPBELI     = c(25000, 50000, 75000, 9999999999, 100000, 35000, 9999999999, 60000),
   stringsAsFactors = FALSE
-)
-
-inpatab_sav <- inpatab
-inpatab_sav$INPBELI <- haven::labelled_spss(
-  inpatab_sav$INPBELI,
-  na_values = 9999999999
 )
 
 vslpostcodebus <- data.frame(
@@ -57,8 +51,8 @@ write_csv(inpatab, file.path(inp_dir, "INPATAB2021V3.csv"))
 write_csv(inpatab, file.path(inp_dir, "INPATAB2022V3.csv"))
 sav_dir <- file.path(ROOT, "InkomenBestedingen/INPATAB")
 dir.create(sav_dir, recursive = TRUE, showWarnings = FALSE)
-write_sav(inpatab_sav, file.path(sav_dir, "INPATAB2021V3.sav"))
-write_sav(inpatab_sav, file.path(sav_dir, "INPATAB2022V3.sav"))
+write_sav(inpatab, file.path(sav_dir, "INPATAB2021V3.sav"))
+write_sav(inpatab, file.path(sav_dir, "INPATAB2022V3.sav"))
 
 # VSLPOSTCODEBUS: just V5.
 pcb_dir <- file.path(ROOT, "BouwenWonen/VSLPOSTCODEBUS")

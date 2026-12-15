@@ -1,7 +1,7 @@
 ---
 title: "CBS Config Workflow"
 subtitle: "A Python problem-solving tutorial"
-date: today
+date: 2026-05-19
 format:
   html:
     theme: cosmo
@@ -24,6 +24,7 @@ monofont: "Menlo"
 fontsize: 11pt
 linkcolor: "#1f6feb"
 execute:
+  eval: false
   echo: true
   warning: false
   message: false
@@ -51,6 +52,7 @@ editor:
   body { line-height: 1.58; }
   h1, h2, h3 { letter-spacing: 0; }
   h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 0.25rem; }
+  h1 .toc-only { display: none; }
   code, pre code, pre.sourceCode code {
     font-family: var(--bs-font-monospace) !important;
     font-size: 0.92rem;
@@ -78,12 +80,20 @@ editor:
   .callout-note { border-left-color: var(--cbs-blue) !important; }
   .callout-tip { border-left-color: var(--cbs-green) !important; }
   .callout-important { border-left-color: var(--cbs-red) !important; }
+  .workflow-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  @media (max-width: 767px) {
+    .workflow-cards { grid-template-columns: 1fr; }
+  }
   .workflow-card {
     border: 1px solid #d8dee4;
     border-radius: 6px;
     padding: 0.9rem 1rem;
     background: var(--cbs-soft);
-    margin: 1rem 0;
   }
   .workflow-card strong { color: var(--cbs-ink); }
   .workflow-card span {
@@ -99,45 +109,70 @@ editor:
 #| include: false
 import subprocess
 import sys
-from pathlib import Path
 
 subprocess.run([sys.executable, "setup_data.py"], check=True)
 ```
 
 ::: {.callout-important icon="false"}
-## Synthetic tutorial data
+## Simulated data
 
-This tutorial is not using real CBS data. It generates a small synthetic
-CBS-like dataset under `tutorial/cbs_synthetic/` so the workflow can be
-rendered outside the CBS Remote Access environment.
+This tutorial uses simulated data only. This is **not** CBS data.
 :::
+
+```{=html}
+<section class="level1">
+  <h1 data-number="1">Why is this useful</h1>
+  <p>When you rerun an income analysis, a different data release, birth
+  cohort, or rule for missing income can change your estimate. Keeping
+  those choices in one YAML file makes it easier for you or a colleague
+  with data access to see how the result was produced. Additionally it makes it 
+  easier to rerun the analysis, possibly with different settings.</p>
+  <p>Suppose your tables and figures come from two scripts that both filter
+  on <code>year &gt; 2020</code>. You change the cutoff from 2020 to 2021 in
+  one script and forget the other. Now your tables and figures cover
+  different years. If both scripts read <code>study_year</code> from the same
+  YAML file, you change it once and the change occurs everywhere.</p>
+  <p>The same thing can happen with filenames. You give the cleaned data a
+  new filename, and your tables script keeps reading the old file. In this case
+  you get outdated tables or your code breaks. Both of these issues don't 
+  materialize if a path from the YAML file is used.</p>
+</section>
+```
 
 # Workflow Overview
 
-CBS projects often become hard to rerun because file paths, versions,
-columns, and output locations are scattered across scripts. The fix is
-small: put data choices in one YAML file, then keep analysis logic in
-ordinary Python.
+Here’s how the config helps at each stage.
 
+::: {.workflow-cards}
 <div class="workflow-card">
-<strong>Problem</strong>
-<span>Hard-coded CBS paths make it difficult to see which data version a
-script used.</span>
+<strong>Data preprocessing</strong>
+<span>Choose which files to read and which records to keep.</span>
 </div>
 
 <div class="workflow-card">
-<strong>Config-only workflow</strong>
-<span>Read `config_data.yml` directly, select a dataset entry, and use
-ordinary Python to read and filter the data.</span>
+<strong>Data analysis</strong>
+<span>Point each analysis script to the same cleaned file.</span>
 </div>
 
 <div class="workflow-card">
-<strong>Optional helpers</strong>
-<span>Use `cbs.py` only when it saves repetition: checking paths,
-reading SPSS metadata, or reading a declared dataset.</span>
+<strong>Output of results</strong>
+<span>Set where to save your tables and figures.</span>
 </div>
+:::
 
-A minimal config looks like this:
+In this example, we use the config to select women born between 2000
+and 2003.
+
+A YAML file is a text file that holds the settings your scripts use. In
+the example below, `birth_year_min: 2000` sets the earliest birth year to
+include. Indenting `birth_year_min` under `parameters` groups it with the
+other settings. Keeping these settings in one file makes it easier to
+share them with a colleague or change which years to include when you
+rerun the analysis.
+
+This example shows how CBS file paths are recorded in the YAML. The code
+below reads the supplied `config_data.yml`, which points to simulated
+files.
 
 ```yaml
 output_paths:
@@ -148,6 +183,7 @@ parameters:
   birth_year_min: 2000
   birth_year_max: 2003
   female_value: 2 # GBAGESLACHT: 1 = man, 2 = female
+  missing_income: 9999999999.0 # Missing-value code for INPBELI in this example
 
 datasets:
   GBAPERSOONTAB:
@@ -165,10 +201,21 @@ datasets:
     columns: [RINPERSOONS, RINPERSOON, INPBELI]
 ```
 
+The Python and R tutorials share the same YAML file. We write the
+missing-income code as `9999999999.0` because `9999999999` is too large
+for an R integer. Both tutorials read the decimal spelling exactly.
+
+We recommend importing `cbs.py` and using the helpers in
+[Section 3, Optional Helpers](#part-2-optional-helpers). We start by
+reading and using the YAML in ordinary Python so you can see what the
+helpers do for you.
+
 # Part 1: Use The Config File
 
-This first part does not use `cbs.py`. It shows that the core workflow
-is just YAML plus normal Python.
+We’ll select women born between 2000 and 2003 and link their records to
+income data from 2021 and 2022. The YAML records who we include and which
+files we use, so a colleague with data access can check how we built the
+sample and rerun the same steps.
 
 ## Read The Config
 
@@ -182,39 +229,29 @@ CONFIG = Path("config_data.yml")
 config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
 
 datasets = config["datasets"]
+params = config["parameters"]
 datasets.keys()
-```
-
-## Select One Dataset
-
-Direct indexing keeps the example explicit. The researcher chooses the
-dataset and year.
-
-```{python}
-#| label: direct-indexing
-year = 2023
-dataset = datasets["GBAPERSOONTAB"]
-read_path = dataset["path_sav"][year]
-columns = dataset["columns"]
-
-print(read_path)
-print(columns)
 ```
 
 ## Read And Filter
 
-The config supplies paths, columns, and reusable values. The filtering
-logic stays in Python.
+Read the SAV file directly into a Polars DataFrame. The YAML supplies
+the path, columns, and filter values.
 
 ```{python}
 #| label: read-filter
 import polars as pl
 import pyreadstat
 
-frame, _ = pyreadstat.read_sav(str(read_path), usecols=columns)
-gba = pl.from_pandas(frame)
+path_GBAPERSOON = datasets["GBAPERSOONTAB"]["path_sav"][2023]
+print(path_GBAPERSOON)
 
-params = config["parameters"]
+gba, _ = pyreadstat.read_sav(
+    path_GBAPERSOON,
+    usecols=datasets["GBAPERSOONTAB"]["columns"],
+    output_format="polars",
+)
+
 filtered = (
     gba
     .filter(pl.col("RINPERSOONS") == params["resident_value"])
@@ -236,35 +273,31 @@ Most processing scripts do more than filter one table. Here we read two
 years of `INPATAB`, calculate the average income, and merge that back
 onto the filtered person table.
 
-The income files are declared in the same config under `datasets`. This
-keeps the join transparent: the script contains the merge logic, while
-the config shows which data files were used.
+The YAML lists the income files and the code used to mark missing
+income. If the code for missing income (9,999,999,999) is counted as a
+real income, even one record can pull the average up sharply. We stack
+the two years, keep the observed income values, and calculate an average
+for each person. People with no observed income stay in the final data
+with `null` for their average income.
 
 ```{python}
 #| label: combine-income
-income_dataset = datasets["INPATAB"]
-income_columns = income_dataset["columns"]
-income_years = [2021, 2022]
+income_paths = datasets["INPATAB"]["path_sav"]
+income_columns = datasets["INPATAB"]["columns"]
 
-income_frames = []
-for income_year in income_years:
-    income_path = income_dataset["path_sav"][income_year]
-    income_frame, _ = pyreadstat.read_sav(str(income_path), usecols=income_columns)
-    income_frames.append(
-        pl.from_pandas(income_frame)
-        .with_columns(pl.lit(income_year).alias("income_year"))
-    )
+income_2021, _ = pyreadstat.read_sav(
+    income_paths[2021], usecols=income_columns, output_format="polars"
+)
+income_2022, _ = pyreadstat.read_sav(
+    income_paths[2022], usecols=income_columns, output_format="polars"
+)
+income = pl.concat([income_2021, income_2022])
 
-income = pl.concat(income_frames)
-
-missing_income = 9_999_999_999
 income_average = (
     income
-    .with_columns(
-        pl.when(pl.col("INPBELI") == missing_income)
-        .then(None)
-        .otherwise(pl.col("INPBELI"))
-        .alias("INPBELI")
+    .filter(
+        pl.col("INPBELI").is_not_null(),
+        pl.col("INPBELI") != params["missing_income"],  # Exclude the missing-income code.
     )
     .group_by(["RINPERSOONS", "RINPERSOON"])
     .agg(pl.col("INPBELI").mean().alias("avg_income_2021_2022"))
@@ -279,13 +312,13 @@ analysis_data = filtered.join(
 analysis_data
 ```
 
+::: {.section}
+
 ## Write The Output
 
-Data processing is often one script in a longer workflow. A later
-analysis or plotting script will read the cleaned data produced here.
-Putting the output path in `config_data.yml` means every script reads and
-writes the same file path. If the location changes, you update it once
-instead of remembering to edit several scripts.
+Save the cleaned data as a CSV file. Your next Python script can find it
+at `config["output_paths"]["cleaned_data"]`. Both scripts use the same
+path from the YAML.
 
 ```{python}
 #| label: write-output
@@ -296,7 +329,12 @@ analysis_data.write_csv(path_clean)
 print(f"Wrote {len(analysis_data)} rows to {path_clean}")
 ```
 
-# Part 2: Optional Helpers
+:::
+
+Congrats! You now know how to work with YAML to create a more
+manageable CBS project.
+
+# [Part 2:]{.toc-only} Optional Helpers {#part-2-optional-helpers}
 
 The helper file is a small Python module called `cbs.py`. It is not a
 pipeline framework and it does not replace the config file. It only
@@ -304,24 +342,45 @@ collects repetitive tasks that many CBS projects need: checking paths,
 finding the latest version of a file, reading a declared dataset, and
 reading SPSS metadata.
 
-Because this notebook lives in `tutorial/`, the helper file is one
-folder up. We add that folder to Python's import path and then import
-the module as `cbs`.
-
 ## Import The Helper File
+
+Download [cbs.py](https://raw.githubusercontent.com/sodascience/reproducible_cbs/main/cbs.py)
+and upload it to your project folder alongside `config_data.yml`. Run
+this from that folder.
+
+```{python}
+#| label: load-helper-for-render
+#| include: false
+if not Path("cbs.py").is_file():
+    sys.path.insert(0, str(Path("..").resolve()))
+```
 
 ```{python}
 #| label: import-helper
-import sys
-
-sys.path.insert(0, "..")
 import cbs
+```
+
+## Read A Declared Dataset
+
+The helper can read the same `GBAPERSOONTAB` dataset using the config
+entry.
+
+```{python}
+#| label: read-gba-helper
+gba_helper = cbs.read_from_config("GBAPERSOONTAB", config, year=2023)
+gba_helper
 ```
 
 ## Verify Paths
 
-The tutorial config intentionally points one dataset at missing `V2`
-CSV files. This mimics a common CBS situation: a newer `V3` file exists.
+CBS sometimes moves files or releases new versions with different
+filenames. Check your paths before rerunning a project so you know
+whether the files in your YAML are still readable. If a file is missing,
+the helper suggests a newer version when it finds one in the same
+folder.
+
+The tutorial config intentionally points one dataset at missing `V2` CSV
+files. The simulated `V3` files show what a replacement looks like.
 
 ```{python}
 #| label: verify-paths
@@ -336,63 +395,24 @@ replacement path, but the researcher updates `config_data.yml`
 deliberately.
 :::
 
-## Read A Declared Dataset
-
-The helper can read the same `GBAPERSOONTAB` dataset using the config
-entry.
-
-```{python}
-#| label: read-gba-helper
-gba_helper = cbs.read_from_config("GBAPERSOONTAB", config, year=2023)
-gba_helper
-```
-
-## Use SPSS Metadata For CSV Files
-
-For CSV-backed datasets, the SAV file is still useful. It can supply
-column types and variable-specific missing-value rules.
-
-```{python}
-#| label: spss-metadata
-metadata = cbs.read_spss_metadata(datasets["INPATAB"]["path_sav"][2022])
-
-print(metadata["schema"].dtypes)
-metadata["missing_values"]
-```
-
 ## Update The Config Deliberately
 
-After checking the suggested path, update `config_data.yml` itself. In
-this tutorial that means replacing the `V2` CSV paths with the suggested
-`V3` paths:
+After checking the suggested paths, replace the `V2` CSV paths under
+`datasets` → `INPATAB` → `path` in `config_data.yml` with the suggested
+`V3` paths.
 
 ```yaml
-INPATAB:
-  path:
-    2021: "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv"
-    2022: "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv"
+path:
+  2021: "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2021V3.csv"
+  2022: "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data/INPATAB2022V3.csv"
 ```
 
-You can also use `cbs.find_latest()` to print a replacement path and
-copy it into the YAML.
+Check what changed before switching to a new data version. A different
+version can contain different records, columns, or missing-value codes.
 
-```{python}
-#| label: find-latest
-#| eval: false
-latest = cbs.find_latest(
-    "cbs_synthetic/InkomenBestedingen/INPATAB/geconverteerde data",
-    "INPATAB2022V*.csv",
-)
-print(latest)
-```
-
-Avoid silent automatic rewrites unless you inspect the config diff. A
-newer CBS file can change rows, variables, labels, or missing-value
-metadata; if that happens, downstream scripts may break or quietly
-answer a slightly different question.
-
-Once the YAML is updated, reload it and pass the SPSS-derived schema and
-missing-value rules explicitly.
+Reload the YAML and read the 2022 CSV. The helper uses the SAV to look up
+column types, so person IDs keep their leading zeros. Pass the missing
+income code from the YAML for `INPBELI`.
 
 ```{python}
 #| label: read-income
@@ -402,8 +422,7 @@ income = cbs.read_from_config(
     "INPATAB",
     config,
     year=2022,
-    schema=metadata["schema"],
-    missing_values=metadata["missing_values"],
+    missing_values={"INPBELI": config["parameters"]["missing_income"]},
 )
 
 income
@@ -411,19 +430,17 @@ income
 
 # Summary
 
-The config file solves the visibility problem. It gives the project one
-place where readers can see which CBS files, years, columns, parameters,
-and output paths were used.
+Keep `config_data.yml` with your Python scripts. It shows which files
+you used, who you included, and where you saved the cleaned data. When
+you rerun the analysis for a different group or year, change those
+settings in the YAML.
 
-The processing script solves the analysis problem. It reads the config,
-filters the person table, combines it with income, and writes one
-cleaned output for later scripts to reuse.
+Import `cbs.py` to read the files listed in your YAML and check their
+paths. If a CBS file is missing, the helper can suggest a newer version.
 
-The helper file solves small repetition problems. It is useful for path
-checks, latest-version lookup, declared-dataset reading, and SPSS
-metadata. It should remain optional: a researcher can always read the
-YAML directly and use ordinary Python.
-
-The safest workflow is deliberate. Let the helper report changed paths,
-then update `config_data.yml` in a visible edit. That makes version
-changes reviewable and keeps the config file as the source of truth.
+When you export your code from CBS Remote Access, include
+`config_data.yml`. Share the scripts and the YAML together so others
+can see which settings you used. For help publishing your code, see
+[SoDa’s guide to sharing research code](https://odissei-soda.nl/tutorials/share-your-reserarch-code/).
+You can also submit your project to the
+[ODISSEI Code Library](https://odissei-data.github.io/ODISSEI-code-library/).

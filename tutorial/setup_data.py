@@ -35,7 +35,7 @@ def gba_persons() -> pd.DataFrame:
 
 
 def inpatab() -> pd.DataFrame:
-    # 9_999_999_999 is the CBS sentinel for "missing" in income columns.
+    # 9_999_999_999 represents missing income in these simulated records.
     return pd.DataFrame({
         "RINPERSOONS": RINS_TYPE,
         "RINPERSOON": RINS,
@@ -64,21 +64,13 @@ def main() -> None:
     # alongside acts as the metadata source for column types.
     inp_dir = ROOT / "InkomenBestedingen/INPATAB/geconverteerde data"
     inp_dir.mkdir(parents=True, exist_ok=True)
-    inpatab().to_csv(inp_dir / "INPATAB2021V3.csv", index=False)
-    inpatab().to_csv(inp_dir / "INPATAB2022V3.csv", index=False)
+    income = inpatab()
+    income.to_csv(inp_dir / "INPATAB2021V3.csv", index=False)
+    income.to_csv(inp_dir / "INPATAB2022V3.csv", index=False)
     sav_dir = ROOT / "InkomenBestedingen/INPATAB"
     sav_dir.mkdir(parents=True, exist_ok=True)
-    missing_rules = {"INPBELI": [9_999_999_999.0]}
-    pyreadstat.write_sav(
-        inpatab(),
-        str(sav_dir / "INPATAB2021V3.sav"),
-        missing_ranges=missing_rules,
-    )
-    pyreadstat.write_sav(
-        inpatab(),
-        str(sav_dir / "INPATAB2022V3.sav"),
-        missing_ranges=missing_rules,
-    )
+    pyreadstat.write_sav(income, str(sav_dir / "INPATAB2021V3.sav"))
+    pyreadstat.write_sav(income, str(sav_dir / "INPATAB2022V3.sav"))
 
     # VSLPOSTCODEBUS: just V5.
     pcb_dir = ROOT / "BouwenWonen/VSLPOSTCODEBUS"
