@@ -23,6 +23,12 @@ The recommended workflow is:
 Start with the config file itself. The helper files are introduced only
 after the dataset pattern is clear, and they remain optional.
 
+
+## Tutorials
+
+- [Python](https://sodascience.github.io/reproducible_cbs/tutorial/workflow_python.html)
+- [R](https://sodascience.github.io/reproducible_cbs/tutorial/workflow_R.html)
+  
 ## Project Layout
 
 A simple project structure is enough:
